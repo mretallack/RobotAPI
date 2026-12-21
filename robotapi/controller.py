@@ -6,15 +6,17 @@ from typing import Optional, Callable
 from robotapi.connection import Connection
 from robotapi.protocol import (
     build_movement_cmd,
+    build_motor_cmd,
     build_obstacle_cmd,
     build_camera_cmd,
     build_stop_cmd,
     encode_command,
     parse_response,
-    DIR_FORWARD,
-    DIR_BACKWARD,
     DIR_LEFT,
     DIR_RIGHT,
+    MOTOR_BOTH,
+    MOTOR_FORWARD,
+    MOTOR_BACKWARD,
     CAM_PAN_LEFT,
     CAM_PAN_RIGHT,
     CAM_TILT_UP,
@@ -124,7 +126,10 @@ class RobotController:
 
     def forward(self, duration: float, speed: int = 50) -> bool:
         """Move forward with obstacle detection.
-        
+
+        Uses direct motor control (N=1) for both wheels, which skips the
+        firmware's gyro straight-line trim loop that veers this robot.
+
         Args:
             duration: Duration in seconds
             speed: Speed (0-100)
@@ -142,7 +147,7 @@ class RobotController:
         self._obstacle_detected = False
         
         # Start forward movement
-        self._send_command(build_movement_cmd(DIR_FORWARD, speed))
+        self._send_command(build_motor_cmd(speed, MOTOR_FORWARD, MOTOR_BOTH))
         
         def check_obstacle(response: dict) -> bool:
             if response.get("type") == "heartbeat":
@@ -163,7 +168,10 @@ class RobotController:
 
     def backward(self, duration: float, speed: int = 50) -> bool:
         """Move backward.
-        
+
+        Uses direct motor control (N=1) for both wheels, which skips the
+        firmware's gyro straight-line trim loop that veers this robot.
+
         Args:
             duration: Duration in seconds
             speed: Speed (0-100)
@@ -175,7 +183,7 @@ class RobotController:
             raise RobotConnectionError("Not connected")
         
         self._moving = True
-        self._send_command(build_movement_cmd(DIR_BACKWARD, speed))
+        self._send_command(build_motor_cmd(speed, MOTOR_BACKWARD, MOTOR_BOTH))
         
         try:
             self._heartbeat.wait_for_duration(duration)

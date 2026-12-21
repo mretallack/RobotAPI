@@ -1,9 +1,19 @@
 """Unit tests for controller module."""
 
+import json
+
 import pytest
 from unittest.mock import Mock, patch, MagicMock
 from robotapi.controller import RobotController, HeartbeatMonitor
 from robotapi.exceptions import RobotConnectionError
+
+FORWARD_CMD = {"H": 22, "N": 1, "D1": 0, "D2": 50, "D3": 1}
+BACKWARD_CMD = {"H": 22, "N": 1, "D1": 0, "D2": 50, "D3": 2}
+
+
+def _sent(conn):
+    """Return the parsed commands a mocked connection was sent."""
+    return [json.loads(call.args[0].decode()) for call in conn.send.call_args_list]
 
 
 class TestRobotControllerInit:
@@ -81,6 +91,59 @@ class TestRobotControllerMovement:
         
         assert result is True
         assert mock_conn.send.called
+
+    @patch("robotapi.controller.Connection")
+    def test_forward_uses_direct_motor_cmd(self, mock_conn_class):
+        """Forward must drive the motors directly (N=1), not via N=3.
+
+        The firmware's N=3 forward path runs a gyro trim loop that veers the car.
+        """
+        mock_conn = Mock()
+        mock_conn.is_connected.return_value = True
+        mock_conn.receive.return_value = None
+
+        robot = RobotController("10.0.0.57")
+        robot._connection = mock_conn
+        robot.connect()
+
+        robot.forward(0.2, 50)
+
+        sent = _sent(mock_conn)
+        assert FORWARD_CMD in sent
+        assert {"H": 22, "N": 3, "D1": 3, "D2": 50} not in sent
+
+    @patch("robotapi.controller.Connection")
+    def test_backward_uses_direct_motor_cmd(self, mock_conn_class):
+        """Backward must drive the motors directly (N=1), not via N=3."""
+        mock_conn = Mock()
+        mock_conn.is_connected.return_value = True
+        mock_conn.receive.return_value = None
+
+        robot = RobotController("10.0.0.57")
+        robot._connection = mock_conn
+        robot.connect()
+
+        robot.backward(0.2, 50)
+
+        sent = _sent(mock_conn)
+        assert BACKWARD_CMD in sent
+        assert {"H": 22, "N": 3, "D1": 4, "D2": 50} not in sent
+
+    @patch("robotapi.controller.Connection")
+    def test_rotate_left_still_uses_movement_cmd(self, mock_conn_class):
+        """Turns keep using the firmware direction command (N=3)."""
+        mock_conn = Mock()
+        mock_conn.is_connected.return_value = True
+        mock_conn.receive.return_value = None
+
+        robot = RobotController("10.0.0.57")
+        robot._connection = mock_conn
+        robot.connect()
+
+        robot.rotate_left(0.2, 50)
+
+        sent = _sent(mock_conn)
+        assert {"H": 22, "N": 3, "D1": 1, "D2": 50} in sent
 
     @patch("robotapi.controller.Connection")
     def test_rotate_left(self, mock_conn_class):

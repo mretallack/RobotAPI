@@ -13,6 +13,24 @@ class TestCommandBuilders:
         cmd = protocol.build_movement_cmd(protocol.DIR_FORWARD, 50)
         assert cmd == {"H": 22, "N": 3, "D1": 3, "D2": 50}
 
+    def test_build_motor_cmd_defaults(self):
+        """Test direct motor command defaults to both wheels forward."""
+        cmd = protocol.build_motor_cmd(50)
+        assert cmd == {"H": 22, "N": 1, "D1": 0, "D2": 50, "D3": 1}
+
+    def test_build_motor_cmd_backward(self):
+        """Test direct motor command for reverse."""
+        cmd = protocol.build_motor_cmd(40, protocol.MOTOR_BACKWARD, protocol.MOTOR_BOTH)
+        assert cmd == {"H": 22, "N": 1, "D1": 0, "D2": 40, "D3": 2}
+
+    def test_build_motor_cmd_one_wheel(self):
+        """Test direct motor command can drive a single wheel."""
+        cmd = protocol.build_motor_cmd(30, protocol.MOTOR_FORWARD, protocol.MOTOR_LEFT)
+        assert cmd == {"H": 22, "N": 1, "D1": 1, "D2": 30, "D3": 1}
+
+        cmd = protocol.build_motor_cmd(30, protocol.MOTOR_FORWARD, protocol.MOTOR_RIGHT)
+        assert cmd == {"H": 22, "N": 1, "D1": 2, "D2": 30, "D3": 1}
+
     def test_build_obstacle_cmd(self):
         """Test obstacle detection command builder."""
         cmd = protocol.build_obstacle_cmd()
@@ -78,6 +96,15 @@ class TestConstants:
         assert protocol.CMD_OBSTACLE == 21
         assert protocol.CMD_CAMERA == 106
         assert protocol.CMD_STOP == 100
+        assert protocol.CMD_MOTOR == 1
+
+    def test_motor_constants(self):
+        """Test direct motor control constants."""
+        assert protocol.MOTOR_BOTH == 0
+        assert protocol.MOTOR_LEFT == 1
+        assert protocol.MOTOR_RIGHT == 2
+        assert protocol.MOTOR_FORWARD == 1
+        assert protocol.MOTOR_BACKWARD == 2
 
     def test_direction_constants(self):
         """Test direction constants."""
