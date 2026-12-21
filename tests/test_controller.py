@@ -130,8 +130,12 @@ class TestRobotControllerMovement:
         assert {"H": 22, "N": 3, "D1": 4, "D2": 50} not in sent
 
     @patch("robotapi.controller.Connection")
-    def test_rotate_left_still_uses_movement_cmd(self, mock_conn_class):
-        """Turns keep using the firmware direction command (N=3)."""
+    def test_rotate_left_drives_left_wheel_backward(self, mock_conn_class):
+        """A left turn must send the code that turns the car left.
+
+        The firmware's "left" (1) is mirrored and turns the car right, so the
+        left turn sends code 2: left wheel backward, right wheel forward.
+        """
         mock_conn = Mock()
         mock_conn.is_connected.return_value = True
         mock_conn.receive.return_value = None
@@ -141,9 +145,10 @@ class TestRobotControllerMovement:
         robot.connect()
 
         robot.rotate_left(0.2, 50)
+        assert {"H": 22, "N": 3, "D1": 2, "D2": 50} in _sent(mock_conn)
 
-        sent = _sent(mock_conn)
-        assert {"H": 22, "N": 3, "D1": 1, "D2": 50} in sent
+        robot.rotate_right(0.2, 50)
+        assert {"H": 22, "N": 3, "D1": 1, "D2": 50} in _sent(mock_conn)
 
     @patch("robotapi.controller.Connection")
     def test_rotate_left(self, mock_conn_class):

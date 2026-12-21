@@ -9,9 +9,13 @@ CMD_OBSTACLE = 21
 CMD_CAMERA = 106
 CMD_STOP = 100
 
-# Movement directions
-DIR_LEFT = 1
-DIR_RIGHT = 2
+# Movement directions (command N=3).
+# The firmware's own left/right are mirrored relative to the wheels on this
+# robot: its "left" drives the left wheel forward and the right wheel back,
+# which turns the car right.  These constants name the turn we want, so the
+# left code drives the left wheel backward and the right wheel forward.
+DIR_LEFT = 2
+DIR_RIGHT = 1
 DIR_FORWARD = 3
 DIR_BACKWARD = 4
 

@@ -107,9 +107,13 @@ class TestConstants:
         assert protocol.MOTOR_BACKWARD == 2
 
     def test_direction_constants(self):
-        """Test direction constants."""
-        assert protocol.DIR_LEFT == 1
-        assert protocol.DIR_RIGHT == 2
+        """Test direction constants.
+
+        Left and right are swapped against the firmware's numbering, whose
+        left/right are mirrored relative to the wheels on this robot.
+        """
+        assert protocol.DIR_LEFT == 2
+        assert protocol.DIR_RIGHT == 1
         assert protocol.DIR_FORWARD == 3
         assert protocol.DIR_BACKWARD == 4
 
