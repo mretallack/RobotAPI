@@ -60,6 +60,9 @@ robot.camera_pan_left(count=3)
 # Get camera image
 image = robot.get_image()
 
+# ...or capture straight to a file (brightens the exposure first)
+robot.save_image("kitchen.jpg")
+
 # Disconnect
 robot.disconnect()
 ```
@@ -92,7 +95,9 @@ robot.disconnect()
 - `camera_tilt_up(count=1)` - Tilt camera up
 - `camera_tilt_down(count=1)` - Tilt camera down
 - `camera_center()` - Reset camera to center
-- `get_image()` - Capture and return image frame
+- `get_image(warmup=3)` - Capture and return a JPEG frame from the camera
+- `save_image(path, warmup=3)` - Capture a frame and write it to a file
+- `set_camera_setting(name, value)` - Change a camera sensor setting
 
 ## Protocol
 
@@ -123,6 +128,19 @@ Commands are sent as JSON over TCP port 100:
 - `3`: Pan right
 - `4`: Pan left
 - `5`: Center
+
+### Camera Images
+
+The camera is a second ESP32 board with its own web server on port 80, so
+frames come over HTTP rather than the control port: `/capture` returns the
+current frame as a JPEG (800x600) and `/control?var=<name>&val=<n>` changes a
+sensor setting.
+
+The auto-exposure on this camera can sit almost black even when the sensor
+reports its normal defaults, so `get_image()` and `save_image()` re-apply the
+sensor settings and discard a few warm-up frames before keeping one. That
+takes a couple of seconds; pass `warmup=0` to skip it and get whatever the
+camera has right now.
 
 ## Requirements
 

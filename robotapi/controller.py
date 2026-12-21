@@ -3,6 +3,7 @@
 import time
 import threading
 from typing import Optional, Callable
+from robotapi.camera import CameraClient, DEFAULT_CAMERA_PORT
 from robotapi.connection import Connection
 from robotapi.protocol import (
     build_movement_cmd,
@@ -80,15 +81,17 @@ class HeartbeatMonitor:
 class RobotController:
     """Main robot control interface."""
 
-    def __init__(self, ip: str, port: int = 100):
+    def __init__(self, ip: str, port: int = 100, camera_port: int = DEFAULT_CAMERA_PORT):
         """Initialize robot controller.
         
         Args:
             ip: Robot IP address
             port: TCP port (default 100)
+            camera_port: Camera web server port (default 80)
         """
         self.ip = ip
         self.port = port
+        self.camera_port = camera_port
         self._connection = Connection(ip, port)
         self._heartbeat: Optional[HeartbeatMonitor] = None
         self._moving = False
@@ -317,14 +320,56 @@ class RobotController:
         self._send_command(build_camera_cmd(CAM_CENTER))
         time.sleep(0.1)
 
-    def get_image(self) -> bytes:
-        """Capture camera image.
-        
+    def get_image(self, warmup: int = 3) -> bytes:
+        """Capture a JPEG frame from the robot's camera.
+
+        The camera runs its own web server on port 80, separate from the
+        control port.  It has to be woken before the frame is trustworthy:
+        its auto-exposure can return near-black frames until the sensor
+        settings are re-applied, so those are sent and the first frames
+        discarded.  Does not need the control connection.
+
+        Args:
+            warmup: Number of frames to discard before keeping one (default 3)
+
         Returns:
-            Image data as bytes (placeholder - not implemented in protocol)
+            JPEG image data
+
+        Raises:
+            RobotConnectionError: If the camera cannot be reached
         """
-        # Not implemented in current robot protocol
-        return b""
+        return self._camera().capture(warmup=warmup)
+
+    def save_image(self, path: str, warmup: int = 3) -> str:
+        """Capture a frame from the robot's camera and write it to a file.
+
+        Args:
+            path: File to write the JPEG to
+            warmup: Number of frames to discard before keeping one (default 3)
+
+        Returns:
+            The path written to
+
+        Raises:
+            RobotConnectionError: If the camera cannot be reached
+        """
+        return self._camera().save(path, warmup=warmup)
+
+    def set_camera_setting(self, name: str, value: int) -> None:
+        """Set a camera sensor setting (brightness, ae_level, gainceiling, ...).
+
+        Args:
+            name: ESP32 sensor setting name
+            value: New value for that setting
+
+        Raises:
+            RobotConnectionError: If the camera cannot be reached
+        """
+        self._camera().set_setting(name, value)
+
+    def _camera(self) -> CameraClient:
+        """Camera client for this robot."""
+        return CameraClient(self.ip, self.camera_port)
 
     def __enter__(self):
         """Context manager entry."""

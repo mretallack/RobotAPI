@@ -206,3 +206,49 @@ class TestRobotControllerContextManager:
             assert robot is not None
         
         mock_conn.disconnect.assert_called()
+
+
+class TestRobotControllerCamera:
+    """Test camera access through the controller."""
+
+    def test_camera_port_defaults_to_80(self):
+        """Test the camera web server port default."""
+        robot = RobotController("10.0.0.57")
+
+        assert robot.camera_port == 80
+
+    @patch("robotapi.controller.CameraClient")
+    def test_get_image_uses_camera_port_and_returns_jpeg(self, mock_cam_class):
+        """Test get_image reaches the camera without the control connection."""
+        mock_cam = Mock()
+        mock_cam.capture.return_value = b"\xff\xd8jpeg"
+        mock_cam_class.return_value = mock_cam
+
+        robot = RobotController("10.0.0.57", camera_port=81)
+        image = robot.get_image(warmup=5)
+
+        mock_cam_class.assert_called_once_with("10.0.0.57", 81)
+        mock_cam.capture.assert_called_once_with(warmup=5)
+        assert image == b"\xff\xd8jpeg"
+
+    @patch("robotapi.controller.CameraClient")
+    def test_save_image_writes_to_path(self, mock_cam_class):
+        """Test save_image passes the path through to the camera client."""
+        mock_cam = Mock()
+        mock_cam.save.return_value = "/tmp/frame.jpg"
+        mock_cam_class.return_value = mock_cam
+
+        robot = RobotController("10.0.0.57")
+
+        assert robot.save_image("/tmp/frame.jpg", warmup=2) == "/tmp/frame.jpg"
+        mock_cam.save.assert_called_once_with("/tmp/frame.jpg", warmup=2)
+
+    @patch("robotapi.controller.CameraClient")
+    def test_set_camera_setting_passes_through(self, mock_cam_class):
+        """Test set_camera_setting passes name and value through."""
+        mock_cam = Mock()
+        mock_cam_class.return_value = mock_cam
+
+        RobotController("10.0.0.57").set_camera_setting("ae_level", 2)
+
+        mock_cam.set_setting.assert_called_once_with("ae_level", 2)
