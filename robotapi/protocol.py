@@ -9,11 +9,25 @@ CMD_OBSTACLE = 21
 CMD_CAMERA = 106
 CMD_STOP = 100
 
-# Movement directions
-DIR_LEFT = 1
-DIR_RIGHT = 2
+# Movement directions (command N=3).
+# The firmware's own left/right are mirrored relative to the wheels on this
+# robot: its "left" drives the left wheel forward and the right wheel back,
+# which turns the car right.  These constants name the turn we want, so the
+# left code drives the left wheel backward and the right wheel forward.
+DIR_LEFT = 2
+DIR_RIGHT = 1
 DIR_FORWARD = 3
 DIR_BACKWARD = 4
+
+# Direct motor control (command N=1).  Used for forward/backward because the
+# N=3 forward and backward paths run the firmware's gyro straight-line trim
+# loop, which veers this robot off line.  N=1 drives the motor driver directly.
+CMD_MOTOR = 1
+MOTOR_BOTH = 0
+MOTOR_LEFT = 1
+MOTOR_RIGHT = 2
+MOTOR_FORWARD = 1
+MOTOR_BACKWARD = 2
 
 # Camera directions
 CAM_TILT_DOWN = 1
@@ -34,6 +48,25 @@ def build_movement_cmd(direction: int, speed: int) -> Dict[str, Any]:
         Command dictionary
     """
     return {"H": 22, "N": CMD_MOVEMENT, "D1": direction, "D2": speed}
+
+
+def build_motor_cmd(
+    speed: int, direction: int = MOTOR_FORWARD, motor: int = MOTOR_BOTH
+) -> Dict[str, Any]:
+    """Build a direct motor control command (N=1).
+
+    Bypasses the firmware's direction control (N=3), whose forward and backward
+    paths run a gyro straight-line trim loop that veers this robot.
+
+    Args:
+        speed: Speed value (0-100)
+        direction: MOTOR_FORWARD or MOTOR_BACKWARD
+        motor: MOTOR_BOTH, MOTOR_LEFT or MOTOR_RIGHT
+
+    Returns:
+        Command dictionary
+    """
+    return {"H": 22, "N": CMD_MOTOR, "D1": motor, "D2": speed, "D3": direction}
 
 
 def build_obstacle_cmd() -> Dict[str, Any]:
