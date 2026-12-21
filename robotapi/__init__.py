@@ -3,6 +3,7 @@
 __version__ = "0.1.0"
 
 from robotapi.controller import RobotController
+from robotapi.camera import CameraClient
 from robotapi.exceptions import (
     RobotAPIError,
     RobotConnectionError,
@@ -12,6 +13,7 @@ from robotapi.exceptions import (
 
 __all__ = [
     "RobotController",
+    "CameraClient",
     "RobotAPIError",
     "RobotConnectionError",
     "CommandError",
